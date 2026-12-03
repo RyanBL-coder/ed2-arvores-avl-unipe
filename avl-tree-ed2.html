@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Trabalho de Estruturas de Dados 2 - Unipê - Prof. Edkallen - Árvores AVL - Ryan B. Lustosa</title>
+<style>
+  :root {
+    --bg: #080c10;
+    --bg-grid: rgba(16, 185, 129, 0.04);
+    --surface: #0f161e;
+    --surface-2: #16202b;
+    --border: #233344;
+    --text: #f0f6fc;
+    --muted: #8b9bb0;
+    --emerald: #10b981;
+    --emerald-glow: rgba(16, 185, 129, 0.25);
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --sky: #38bdf8;
+    --violet: #a78bfa;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image: 
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.12), transparent 45%),
+                radial-gradient(circle at 10% 85%, rgba(56, 189, 248, 0.10), transparent 45%);
+  }
+
+  .slide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    padding: clamp(28px, 4.5vw, 68px) clamp(32px, 6vw, 96px) 84px;
+    overflow-y: auto;
+  }
+
+  .slide.active {
+    display: flex;
+    flex-direction: column;
+    animation: slideIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(24px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .fade-up {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  .slide.active .fade-up {
+    animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation-delay: var(--d, 0.15s);
+  }
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Tipografia */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--emerald);
+    margin-bottom: 14px;
+  }
+  .tag::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald);
+  }
+
+  h1 {
+    font-size: clamp(38px, 5vw, 76px);
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    margin: 0 0 20px;
+    max-width: 1100px;
+  }
+
+  h2 {
+    font-size: clamp(28px, 3.3vw, 52px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 0 0 20px;
+  }
+
+  .lead {
+    font-size: clamp(18px, 1.65vw, 25px);
+    line-height: 1.5;
+    color: var(--muted);
+    max-width: 980px;
+    margin: 0 0 24px;
+  }
+
+  .hl-emerald { color: var(--emerald); }
+  .hl-sky { color: var(--sky); }
+  .hl-amber { color: var(--amber); }
+  .hl-rose { color: var(--rose); }
+  .hl-violet { color: var(--violet); }
+
+  /* Layouts e Cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .split { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 28px; align-items: start; }
+
+  .card {
+    background: linear-gradient(155deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: clamp(18px, 2.2vw, 28px);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    position: relative;
+  }
+
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: clamp(19px, 1.6vw, 26px);
+  }
+
+  .card p, .card li {
+    color: #c5d1df;
+    font-size: clamp(15px, 1.2vw, 19px);
+    line-height: 1.5;
+    margin: 0 0 10px;
+  }
+  .card p:last-child, .card li:last-child { margin-bottom: 0; }
+
+  .meta-box {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+    padding: 18px;
+    background: rgba(15, 22, 30, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+  .meta-item small {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .meta-item strong {
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1px solid;
+    margin-top: 8px;
+  }
+  .badge.ok { background: rgba(16, 185, 129, 0.15); border-color: var(--emerald); color: #6ee7b7; }
+  .badge.warn { background: rgba(245, 158, 11, 0.15); border-color: var(--amber); color: #fcd34d; }
+  .badge.err { background: rgba(244, 63, 94, 0.15); border-color: var(--rose); color: #fda4af; }
+
+  /* Código */
+  pre.code {
+    background: #060a0e;
+    border: 1px solid #1e2d3d;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 0;
+    font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+    font-size: clamp(12.5px, 1.08vw, 16.5px);
+    line-height: 1.55;
+    color: #e2e8f0;
+    overflow: auto;
+    max-height: 56vh;
+    user-select: text;
+  }
+  .kw { color: #c084fc; font-weight: 600; }
+  .tp { color: #38bdf8; }
+  .fn { color: #34d399; }
+  .num { color: #fbbf24; }
+  .str { color: #a7f3d0; }
+  .cm { color: #64748b; font-style: italic; }
+
+  /* Callout */
+  .callout {
+    margin-top: 20px;
+    padding: 16px 22px;
+    border-left: 4px solid var(--emerald);
+    background: rgba(16, 185, 129, 0.08);
+    border-radius: 0 14px 14px 0;
+    font-size: clamp(16px, 1.4vw, 21px);
+    color: #d1fae5;
+  }
+
+  /* Terminal */
+  .terminal {
+    background: #05080b;
+    border: 1px solid #263849;
+    border-radius: 14px;
+    padding: 18px 22px;
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: clamp(13px, 1.1vw, 17px);
+    line-height: 1.6;
+    color: #a7f3d0;
+  }
+  .terminal-bar {
+    display: flex;
+    gap: 7px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #1b2836;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #10b981; }
+
+  /* Slides de Capítulo (Transição) */
+  .slide.chapter {
+    justify-content: center;
+    background: radial-gradient(circle at 80% 30%, rgba(16, 185, 129, 0.16), transparent 45%), var(--bg);
+  }
+  .chapter-num {
+    position: absolute;
+    right: 6%;
+    bottom: 8%;
+    font-size: clamp(110px, 20vw, 300px);
+    font-weight: 900;
+    color: rgba(16, 185, 129, 0.06);
+    line-height: 1;
+    pointer-events: none;
+  }
+  .chapter h2 {
+    font-size: clamp(44px, 6vw, 92px);
+    max-width: 960px;
+  }
+
+  /* Diagramas SVG e Animações de Rotação */
+  .svg-box {
+    background: #070b10;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  svg text { font-family: 'Inter', sans-serif; }
+
+  .rot-stage-before {
+    animation: rotBeforeCycle 5s ease-in-out infinite;
+  }
+  .rot-stage-after {
+    animation: rotAfterCycle 5s ease-in-out infinite;
+  }
+  .rot-arrow-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rotPulse 2.5s ease-in-out infinite;
+  }
+  .rot-pivot-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rotPivotRing 2.5s ease-in-out infinite;
+  }
+
+  @keyframes rotBeforeCycle {
+    0%, 42% { opacity: 1; transform: translateY(0) scale(1); }
+    48%, 92% { opacity: 0.16; transform: translateY(-4px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  @keyframes rotAfterCycle {
+    0%, 42% { opacity: 0.18; transform: translateY(4px) scale(0.97); }
+    50%, 92% { opacity: 1; transform: translateY(0) scale(1.02); }
+    100% { opacity: 0.18; transform: translateY(4px) scale(0.97); }
+  }
+
+  @keyframes rotPulse {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.22); opacity: 1; }
+  }
+
+  @keyframes rotPivotRing {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.14); opacity: 0.35; }
+  }
+
+  .paused-rot .rot-stage-before,
+  .paused-rot .rot-stage-after,
+  .paused-rot .rot-arrow-pulse,
+  .paused-rot .rot-pivot-glow {
+    animation-play-state: paused !important;
+  }
+
+  .paused-rot .rot-stage-before { opacity: 1 !important; transform: none !important; }
+  .paused-rot .rot-stage-after { opacity: 1 !important; transform: none !important; }
+
+  .mini-btn {
+    cursor: pointer;
+    background: #122130;
+    color: var(--emerald);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.2s;
+  }
+  .mini-btn:hover { background: rgba(16, 185, 129, 0.16); }
+
+  /* Simulador Interativo AVL */
+  .sim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .sim-input {
+    background: #090e14;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    width: 120px;
+    outline: none;
+  }
+  .sim-input:focus { border-color: var(--emerald); }
+  .btn {
+    cursor: pointer;
+    background: #162736;
+    color: var(--text);
+    border: 1px solid #2b455c;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn:hover { background: #1f374d; transform: translateY(-1px); }
+  .btn.primary { background: var(--emerald); color: #04130d; border-color: var(--emerald); font-weight: 700; }
+  .btn.primary:hover { background: #34d399; }
+  .btn.danger { background: rgba(244, 63, 94, 0.2); border-color: var(--rose); color: #fda4af; }
+
+  /* Tabela */
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: clamp(14px, 1.2vw, 18px); }
+  th, td { padding: 14px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: #152230; color: var(--emerald); font-weight: 700; }
+  tr:last-child td { border-bottom: 0; }
+
+  /* Barra de Controle Inferior */
+  .controls {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 62px;
+    background: rgba(8, 12, 16, 0.92);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+    z-index: 50;
+  }
+  .controls button {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .controls button:hover:not(:disabled) { border-color: var(--emerald); color: var(--emerald); }
+  .controls button:disabled { opacity: 0.4; cursor: default; }
+  .progress { flex: 1; height: 6px; background: #182330; border-radius: 99px; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--sky)); transition: width 0.3s ease; }
+  #counter { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 58px; text-align: center; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- SLIDE 1: CAPA OFICIAL -->
+  <section class="slide active">
+    <div class="tag">Trabalho de Estruturas de Dados 2 • Unipê</div>
+    <h1>Árvores <span class="hl-emerald">AVL</span>:<br/>Equilíbrio Automático e Busca em <span class="hl-sky">O(log n)</span></h1>
+    <p class="lead fade-up">Como evitar que uma Árvore Binária de Busca vire uma lista encadeada lenta através de Fator de Balanceamento e Rotações.</p>
+    <div class="meta-box fade-up" style="--d: 0.3s">
+      <div class="meta-item"><small>Instituição</small><strong>Unipê — Centro Universitário</strong></div>
+      <div class="meta-item"><small>Disciplina</small><strong>Estruturas de Dados 2</strong></div>
+      <div class="meta-item"><small>Professor</small><strong>Prof. Edkallen</strong></div>
+      <div class="meta-item"><small>Integrante</small><strong>Ryan B. Lustosa</strong></div>
+    </div>
+    <p style="margin-top:auto; font-size:13px; color:var(--muted)">Atalhos: ← → para navegar • <b>F</b> Tela Cheia</p>
+  </section>
+
+  <!-- SLIDE 2: O PROBLEMA DA BST COMUM -->
+  <section class="slide">
+    <div class="tag">01 • Motivação</div>
+    <h2>O Calcanhar de Aquiles da BST Comum</h2>
+    <div class="grid-2">
+      <div class="card fade-up">
+        <h3 class="hl-emerald">BST Balanceada (Ideal)</h3>
+        <p>Inserção: <code>20, 10, 30, 5, 15</code></p>
+        <div class="svg-box">
+          <svg width="280" height="170" viewBox="0 0 280 170">
+            <line x1="140" y1="30" x2="80" y2="85" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="140" y1="30" x2="200" y2="85" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="80" y1="85" x2="45" y2="140" stroke="#38bdf8" stroke-width="2.5"/>
+            <line x1="80" y1="85" x2="115" y2="140" stroke="#38bdf8" stroke-width="2.5"/>
+            <circle cx="140" cy="30" r="20" fill="#0f172a" stroke="#10b981" stroke-width="3"/><text x="140" y="35" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+            <circle cx="80" cy="85" r="20" fill="#0f172a" stroke="#10b981" stroke-width="3"/><text x="80" y="90" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+            <circle cx="200" cy="85" r="20" fill="#0f172a" stroke="#10b981" stroke-width="3"/><text x="200" y="90" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            <circle cx="45" cy="140" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><text x="45" y="145" fill="#fff" text-anchor="middle" font-weight="bold">5</text>
+            <circle cx="115" cy="140" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><text x="115" y="145" fill="#fff" text-anchor="middle" font-weight="bold">15</text>
+          </svg>
+        </div>
+        <span class="badge ok">Busca: O(log n) — Rápida</span>
+      </div>
+
+      <div class="card fade-up" style="--d:0.25s">
+        <h3 class="hl-rose">BST Degenerada (Pior Caso)</h3>
+        <p>Inserção ordenada: <code>10, 20, 30, 40</code></p>
+        <div class="svg-box">
+          <svg width="280" height="170" viewBox="0 0 280 170">
+            <line x1="60" y1="25" x2="110" y2="62" stroke="#f43f5e" stroke-width="2.5"/>
+            <line x1="110" y1="62" x2="160" y2="99" stroke="#f43f5e" stroke-width="2.5"/>
+            <line x1="160" y1="99" x2="210" y2="136" stroke="#f43f5e" stroke-width="2.5"/>
+            <circle cx="60" cy="25" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="3"/><text x="60" y="30" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+            <circle cx="110" cy="62" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="3"/><text x="110" y="67" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+            <circle cx="160" cy="99" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="3"/><text x="160" y="104" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            <circle cx="210" cy="136" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="3"/><text x="210" y="141" fill="#fff" text-anchor="middle" font-weight="bold">40</text>
+          </svg>
+        </div>
+        <span class="badge err">Busca: O(n) — Vira Lista Encadeada!</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: O QUE É A ÁRVORE AVL & MUNDO REAL -->
+  <section class="slide">
+    <div class="tag">02 • Conceito e Mundo Real</div>
+    <h2>O que é uma Árvore <span class="hl-emerald">AVL</span>?</h2>
+    <p class="lead">Batizada em homenagem aos criadores <b>Adelson-Velsky e Landis (1962)</b>, foi a primeira estrutura de árvore autobalanceável da computação.</p>
+    <div class="grid-3">
+      <div class="card fade-up">
+        <h3 class="hl-sky">1. Propriedade BST</h3>
+        <p>Continua respeitando a ordem: valores menores à <b>esquerda</b>, valores maiores à <b>direita</b>.</p>
+      </div>
+      <div class="card fade-up" style="--d:0.2s">
+        <h3 class="hl-emerald">2. Autobalanceamento</h3>
+        <p>A diferença de altura entre as subárvores esquerda e direita de qualquer nó é no máximo <b>1</b>.</p>
+      </div>
+      <div class="card fade-up" style="--d:0.35s">
+        <h3 class="hl-amber">3. Onde é usada?</h3>
+        <p>Bancos de dados em memória, tabelas de símbolos de compiladores, dicionários e sistemas críticos de leitura rápida.</p>
+      </div>
+    </div>
+    <div class="callout">Analogia: Pense numa <b>balança de dois pratos</b>. Se um lado ficar dois níveis mais pesado que o outro, a árvore gira os nós para redistribuir o peso!</div>
+  </section>
+
+  <!-- SLIDE 4: FATOR DE BALANCEAMENTO -->
+  <section class="slide">
+    <div class="tag">03 • Matemática do Equilíbrio</div>
+    <h2>Fator de Balanceamento (FB)</h2>
+    <div class="split">
+      <div>
+        <div class="card" style="margin-bottom:18px">
+          <h3>Fórmula Fundamental</h3>
+          <p style="font-size:24px; font-weight:800; color:var(--sky); margin:10px 0">FB(nó) = Altura(Esquerda) − Altura(Direita)</p>
+          <p><i>Nota: A altura de um nó nulo (vazio) é definida como <b>-1</b> (ou 0, dependendo da convenção adotada; a diferença permanece idêntica).</i></p>
+        </div>
+        <div class="grid-3">
+          <div class="card"><h3 class="hl-emerald">-1, 0, +1</h3><p>Nó <b>equilibrado</b>. Nenhuma ação necessária.</p></div>
+          <div class="card"><h3 class="hl-amber">+2</h3><p>Pesado à <b>Esquerda</b>. Precisa girar para a Direita.</p></div>
+          <div class="card"><h3 class="hl-rose">-2</h3><p>Pesado à <b>Direita</b>. Precisa girar para a Esquerda.</p></div>
+        </div>
+      </div>
+
+      <div class="svg-box">
+        <svg width="320" height="270" viewBox="0 0 320 270">
+          <line x1="160" y1="45" x2="90" y2="115" stroke="#10b981" stroke-width="3"/>
+          <line x1="160" y1="45" x2="230" y2="115" stroke="#10b981" stroke-width="3"/>
+          <line x1="90" y1="115" x2="50" y2="195" stroke="#10b981" stroke-width="3"/>
+          <circle cx="160" cy="45" r="24" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+          <text x="160" y="50" fill="#fff" text-anchor="middle" font-weight="bold" font-size="16">30</text>
+          <rect x="188" y="22" width="58" height="22" rx="6" fill="#064e3b" stroke="#10b981"/>
+          <text x="217" y="37" fill="#6ee7b7" text-anchor="middle" font-size="12" font-weight="bold">FB: +1</text>
+          <circle cx="90" cy="115" r="24" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+          <text x="90" y="120" fill="#fff" text-anchor="middle" font-weight="bold" font-size="16">20</text>
+          <rect x="12" y="92" width="58" height="22" rx="6" fill="#064e3b" stroke="#10b981"/>
+          <text x="41" y="107" fill="#6ee7b7" text-anchor="middle" font-size="12" font-weight="bold">FB: +1</text>
+          <circle cx="230" cy="115" r="24" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+          <text x="230" y="120" fill="#fff" text-anchor="middle" font-weight="bold" font-size="16">40</text>
+          <rect x="256" y="92" width="54" height="22" rx="6" fill="#064e3b" stroke="#10b981"/>
+          <text x="283" y="107" fill="#6ee7b7" text-anchor="middle" font-size="12" font-weight="bold">FB: 0</text>
+          <circle cx="50" cy="195" r="22" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+          <text x="50" y="200" fill="#fff" text-anchor="middle" font-weight="bold" font-size="15">10</text>
+          <rect x="23" y="224" width="54" height="22" rx="6" fill="#0c4a6e" stroke="#38bdf8"/>
+          <text x="50" y="239" fill="#7dd3fc" text-anchor="middle" font-size="12" font-weight="bold">FB: 0</text>
+        </svg>
+        <small style="color:var(--muted)">Todos os nós têm FB ∈ {-1, 0, +1} → Árvore Válida!</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: CAPÍTULO ROTAÇÕES -->
+  <section class="slide chapter">
+    <div class="chapter-num">02</div>
+    <div class="tag">Módulo 02 • Mecanismo de Correção</div>
+    <h2>As 4 Rotações AVL</h2>
+    <p class="lead">Como reorganizar ponteiros em tempo constante <b>O(1)</b> sem quebrar a ordem da Árvore Binária de Busca.</p>
+  </section>
+
+  <!-- SLIDE 6: ROTAÇÕES SIMPLES (LL e RR) COM ANIMAÇÃO -->
+  <section class="slide">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div class="tag" style="margin-bottom:0">04 • Rotações Simples (Animadas)</div>
+      <button class="mini-btn" onclick="toggleRotAnim(this, 'slide6Grid')">⏸ Pausar / Animar</button>
+    </div>
+    <h2 style="margin-top:10px">Simples à Direita (LL) & Simples à Esquerda (RR)</h2>
+    <div class="grid-2" id="slide6Grid">
+      <div class="card">
+        <h3 class="hl-sky">Caso 1: Esquerda-Esquerda (LL)</h3>
+        <p>Sinais iguais positivos (<code>FB = +2</code> e filho <code>+1</code>) → <b>Rotação à Direita</b>.</p>
+        <div class="svg-box">
+          <svg width="370" height="175" viewBox="0 0 370 175">
+            <!-- Antes (desbalanceado) -->
+            <g class="rot-stage-before">
+              <text x="80" y="14" fill="#fda4af" text-anchor="middle" font-size="11" font-weight="bold">ANTES (FB +2)</text>
+              <line x1="90" y1="36" x2="55" y2="88" stroke="#f43f5e" stroke-width="2.5"/>
+              <line x1="55" y1="88" x2="25" y2="142" stroke="#f43f5e" stroke-width="2.5"/>
+              <circle cx="90" cy="36" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="2.5"/><text x="90" y="41" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+              <text x="125" y="40" fill="#fda4af" font-size="12" font-weight="bold">+2</text>
+              <circle cx="55" cy="88" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><text x="55" y="93" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="25" cy="142" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/><text x="25" y="147" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+            </g>
+            <!-- Seta animada -->
+            <g class="rot-arrow-pulse">
+              <text x="180" y="92" fill="#10b981" font-size="26" font-weight="bold" text-anchor="middle">↻</text>
+              <text x="180" y="112" fill="#8b9bb0" font-size="11" text-anchor="middle">Gira Dir.</text>
+            </g>
+            <!-- Depois (balanceado) -->
+            <g class="rot-stage-after">
+              <text x="285" y="14" fill="#6ee7b7" text-anchor="middle" font-size="11" font-weight="bold">DEPOIS (EQUILIBRADO)</text>
+              <line x1="285" y1="48" x2="240" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <line x1="285" y1="48" x2="330" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <circle class="rot-pivot-glow" cx="285" cy="48" r="23" fill="none" stroke="#10b981" stroke-width="2"/>
+              <circle cx="285" cy="48" r="19" fill="#064e3b" stroke="#10b981" stroke-width="3"/><text x="285" y="53" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="240" cy="118" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="240" y="123" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="330" cy="118" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="330" y="123" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="hl-amber">Caso 2: Direita-Direita (RR)</h3>
+        <p>Sinais iguais negativos (<code>FB = -2</code> e filho <code>-1</code>) → <b>Rotação à Esquerda</b>.</p>
+        <div class="svg-box">
+          <svg width="370" height="175" viewBox="0 0 370 175">
+            <!-- Antes -->
+            <g class="rot-stage-before">
+              <text x="75" y="14" fill="#fda4af" text-anchor="middle" font-size="11" font-weight="bold">ANTES (FB -2)</text>
+              <line x1="35" y1="36" x2="70" y2="88" stroke="#f43f5e" stroke-width="2.5"/>
+              <line x1="70" y1="88" x2="105" y2="142" stroke="#f43f5e" stroke-width="2.5"/>
+              <circle cx="35" cy="36" r="18" fill="#1f0910" stroke="#f43f5e" stroke-width="2.5"/><text x="35" y="41" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <text x="70" y="40" fill="#fda4af" font-size="12" font-weight="bold">-2</text>
+              <circle cx="70" cy="88" r="18" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5"/><text x="70" y="93" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="105" cy="142" r="18" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5"/><text x="105" y="147" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            </g>
+            <!-- Seta animada -->
+            <g class="rot-arrow-pulse">
+              <text x="180" y="92" fill="#10b981" font-size="26" font-weight="bold" text-anchor="middle">↺</text>
+              <text x="180" y="112" fill="#8b9bb0" font-size="11" text-anchor="middle">Gira Esq.</text>
+            </g>
+            <!-- Depois -->
+            <g class="rot-stage-after">
+              <text x="285" y="14" fill="#6ee7b7" text-anchor="middle" font-size="11" font-weight="bold">DEPOIS (EQUILIBRADO)</text>
+              <line x1="285" y1="48" x2="240" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <line x1="285" y1="48" x2="330" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <circle class="rot-pivot-glow" cx="285" cy="48" r="23" fill="none" stroke="#10b981" stroke-width="2"/>
+              <circle cx="285" cy="48" r="19" fill="#064e3b" stroke="#10b981" stroke-width="3"/><text x="285" y="53" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="240" cy="118" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="240" y="123" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="330" cy="118" r="18" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="330" y="123" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="callout"><b>Dica de Ouro:</b> Quando o nó desbalanceado e seu filho têm o <b>mesmo sinal</b> (+/+ ou -/-), uma única rotação resolve!</div>
+  </section>
+
+  <!-- SLIDE 7: ROTAÇÕES DUPLAS (LR e RL) COM ANIMAÇÃO -->
+  <section class="slide">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <div class="tag" style="margin-bottom:0">05 • Rotações Duplas ("Joelho" Animado)</div>
+      <button class="mini-btn" onclick="toggleRotAnim(this, 'slide7Grid')">⏸ Pausar / Animar</button>
+    </div>
+    <h2 style="margin-top:10px">Dupla Direita (LR) & Dupla Esquerda (RL)</h2>
+    <div class="grid-2" id="slide7Grid">
+      <div class="card">
+        <h3 class="hl-violet">Caso 3: Esquerda-Direita (LR)</h3>
+        <p>Sinais opostos (<code>+2</code> no pai, <code>-1</code> no filho) → Gira filho à <b>Esquerda</b>, depois pai à <b>Direita</b>.</p>
+        <div class="svg-box">
+          <svg width="390" height="175" viewBox="0 0 390 175">
+            <!-- Joelho -->
+            <g class="rot-stage-before">
+              <text x="65" y="13" fill="#fda4af" text-anchor="middle" font-size="11" font-weight="bold">1. JOELHO</text>
+              <line x1="80" y1="34" x2="40" y2="86" stroke="#f43f5e" stroke-width="2.5"/>
+              <line x1="40" y1="86" x2="75" y2="140" stroke="#a78bfa" stroke-width="2.5"/>
+              <circle cx="80" cy="34" r="17" fill="#1f0910" stroke="#f43f5e" stroke-width="2.5"/><text x="80" y="39" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+              <circle cx="40" cy="86" r="17" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2.5"/><text x="40" y="91" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="75" cy="140" r="17" fill="#1e1b4b" stroke="#a78bfa" stroke-width="2.5"/><text x="75" y="145" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+            </g>
+            <text class="rot-arrow-pulse" x="122" y="92" fill="#a78bfa" font-size="18" font-weight="bold" text-anchor="middle">➔</text>
+            <!-- Intermediário -->
+            <g class="rot-arrow-pulse">
+              <text x="175" y="13" fill="#7dd3fc" text-anchor="middle" font-size="11" font-weight="bold">2. ALINHA</text>
+              <line x1="195" y1="34" x2="170" y2="86" stroke="#38bdf8" stroke-width="2"/>
+              <line x1="170" y1="86" x2="145" y2="140" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="195" cy="34" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="195" y="39" fill="#fff" text-anchor="middle" font-size="13">30</text>
+              <circle cx="170" cy="86" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="170" y="91" fill="#fff" text-anchor="middle" font-size="13">20</text>
+              <circle cx="145" cy="140" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="145" y="145" fill="#fff" text-anchor="middle" font-size="13">10</text>
+            </g>
+            <text class="rot-arrow-pulse" x="230" y="92" fill="#10b981" font-size="18" font-weight="bold" text-anchor="middle">➔</text>
+            <!-- Final -->
+            <g class="rot-stage-after">
+              <text x="315" y="13" fill="#6ee7b7" text-anchor="middle" font-size="11" font-weight="bold">3. FINAL</text>
+              <line x1="315" y1="48" x2="275" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <line x1="315" y1="48" x2="355" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <circle class="rot-pivot-glow" cx="315" cy="48" r="22" fill="none" stroke="#10b981" stroke-width="2"/>
+              <circle cx="315" cy="48" r="18" fill="#064e3b" stroke="#10b981" stroke-width="3"/><text x="315" y="53" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="275" cy="118" r="17" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="275" y="123" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="355" cy="118" r="17" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="355" y="123" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="hl-rose">Caso 4: Direita-Esquerda (RL)</h3>
+        <p>Sinais opostos (<code>-2</code> no pai, <code>+1</code> no filho) → Gira filho à <b>Direita</b>, depois pai à <b>Esquerda</b>.</p>
+        <div class="svg-box">
+          <svg width="390" height="175" viewBox="0 0 390 175">
+            <!-- Joelho -->
+            <g class="rot-stage-before">
+              <text x="65" y="13" fill="#fda4af" text-anchor="middle" font-size="11" font-weight="bold">1. JOELHO</text>
+              <line x1="40" y1="34" x2="80" y2="86" stroke="#f43f5e" stroke-width="2.5"/>
+              <line x1="80" y1="86" x2="45" y2="140" stroke="#f59e0b" stroke-width="2.5"/>
+              <circle cx="40" cy="34" r="17" fill="#1f0910" stroke="#f43f5e" stroke-width="2.5"/><text x="40" y="39" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="80" cy="86" r="17" fill="#271705" stroke="#f59e0b" stroke-width="2.5"/><text x="80" y="91" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+              <circle cx="45" cy="140" r="17" fill="#271705" stroke="#f59e0b" stroke-width="2.5"/><text x="45" y="145" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+            </g>
+            <text class="rot-arrow-pulse" x="122" y="92" fill="#f59e0b" font-size="18" font-weight="bold" text-anchor="middle">➔</text>
+            <!-- Intermediário -->
+            <g class="rot-arrow-pulse">
+              <text x="175" y="13" fill="#7dd3fc" text-anchor="middle" font-size="11" font-weight="bold">2. ALINHA</text>
+              <line x1="145" y1="34" x2="170" y2="86" stroke="#38bdf8" stroke-width="2"/>
+              <line x1="170" y1="86" x2="195" y2="140" stroke="#38bdf8" stroke-width="2"/>
+              <circle cx="145" cy="34" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="145" y="39" fill="#fff" text-anchor="middle" font-size="13">10</text>
+              <circle cx="170" cy="86" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="170" y="91" fill="#fff" text-anchor="middle" font-size="13">20</text>
+              <circle cx="195" cy="140" r="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><text x="195" y="145" fill="#fff" text-anchor="middle" font-size="13">30</text>
+            </g>
+            <text class="rot-arrow-pulse" x="230" y="92" fill="#10b981" font-size="18" font-weight="bold" text-anchor="middle">➔</text>
+            <!-- Final -->
+            <g class="rot-stage-after">
+              <text x="315" y="13" fill="#6ee7b7" text-anchor="middle" font-size="11" font-weight="bold">3. FINAL</text>
+              <line x1="315" y1="48" x2="275" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <line x1="315" y1="48" x2="355" y2="118" stroke="#10b981" stroke-width="2.5"/>
+              <circle class="rot-pivot-glow" cx="315" cy="48" r="22" fill="none" stroke="#10b981" stroke-width="2"/>
+              <circle cx="315" cy="48" r="18" fill="#064e3b" stroke="#10b981" stroke-width="3"/><text x="315" y="53" fill="#fff" text-anchor="middle" font-weight="bold">20</text>
+              <circle cx="275" cy="118" r="17" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="275" y="123" fill="#fff" text-anchor="middle" font-weight="bold">10</text>
+              <circle cx="355" cy="118" r="17" fill="#0f172a" stroke="#10b981" stroke-width="2.5"/><text x="355" y="123" fill="#fff" text-anchor="middle" font-weight="bold">30</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="callout"><b>Regra Prática:</b> Sinais <b>opostos</b> (+2/-1 ou -2/+1) formam um "joelho" e exigem <b>Rotação Dupla</b> para alinhar antes de girar!</div>
+  </section>
+
+  <!-- SLIDE 8: SIMULADOR INTERATIVO AO VIVO -->
+  <section class="slide">
+    <div class="tag">06 • Laboratório Visual Interativo</div>
+    <h2>Simulador de Árvore AVL em Tempo Real</h2>
+    <div class="sim-controls">
+      <input type="number" id="avlInput" class="sim-input" placeholder="Ex: 42" min="-999" max="999" />
+      <button class="btn primary" onclick="simInsert()">+ Inserir Nó</button>
+      <button class="btn" onclick="simPresetLL()">Testar LL (30, 20, 10)</button>
+      <button class="btn" onclick="simPresetLR()">Testar Joelho LR (30, 10, 20)</button>
+      <button class="btn" onclick="simInsertRandom()">+ Aleatório</button>
+      <button class="btn danger" onclick="simReset()">Limpar</button>
+    </div>
+    <div class="svg-box" style="flex:1; min-height: 290px; position:relative;">
+      <div id="simLog" style="position:absolute; top:12px; left:16px; font-size:14px; color:var(--emerald); font-weight:600;">Pronto para simular! Insira um número ou escolha um cenário.</div>
+      <svg id="avlCanvas" width="100%" height="310" viewBox="0 0 900 310"></svg>
+    </div>
+  </section>
+
+  <!-- SLIDE 9: CAPÍTULO IMPLEMENTAÇÃO JAVA -->
+  <section class="slide chapter">
+    <div class="chapter-num">03</div>
+    <div class="tag">Módulo 03 • Código Comentado em Java</div>
+    <h2>Implementação na Prática</h2>
+    <p class="lead">Estruturando a classe <code>NoAVL</code>, as rotações de ponteiros e a inserção autobalanceada.</p>
+  </section>
+
+  <!-- SLIDE 10: CÓDIGO JAVA - CLASSE NÓ E ROTAÇÕES -->
+  <section class="slide">
+    <div class="tag">07 • Código Java — Parte 1</div>
+    <h2>Estrutura do Nó e Rotação à Direita</h2>
+    <div class="split">
+      <pre class="code"><span class="kw">class</span> <span class="tp">NoAVL</span> {
+    <span class="kw">int</span> chave, altura;
+    <span class="tp">NoAVL</span> esquerda, direita;
+
+    <span class="tp">NoAVL</span>(<span class="kw">int</span> chave) {
+        <span class="kw">this</span>.chave = chave;
+        <span class="kw">this</span>.altura = <span class="num">1</span>; <span class="cm">// Nó folha começa com altura 1</span>
+    }
+}
+
+<span class="cm">// Rotação Simples à Direita (Corrige caso LL)</span>
+<span class="tp">NoAVL</span> <span class="fn">rotacionarDireita</span>(<span class="tp">NoAVL</span> y) {
+    <span class="tp">NoAVL</span> x = y.esquerda;
+    <span class="tp">NoAVL</span> T2 = x.direita; <span class="cm">// Subárvore do meio</span>
+
+    <span class="cm">// Executa a rotação</span>
+    x.direita = y;
+    y.esquerda = T2;
+
+    <span class="cm">// Atualiza alturas (primeiro o filho y, depois pai x)</span>
+    y.altura = Math.<span class="fn">max</span>(<span class="fn">altura</span>(y.esquerda), <span class="fn">altura</span>(y.direita)) + <span class="num">1</span>;
+    x.altura = Math.<span class="fn">max</span>(<span class="fn">altura</span>(x.esquerda), <span class="fn">altura</span>(x.direita)) + <span class="num">1</span>;
+
+    <span class="kw">return</span> x; <span class="cm">// Nova raiz da subárvore</span>
+}</pre>
+      <div class="card">
+        <h3>Por que essa ordem importa?</h3>
+        <p><b>1. Salvar <code>T2</code>:</b> Antes de mover <code>y</code> para a direita de <code>x</code>, guardamos o antigo filho direito de <code>x</code> para não perdê-lo da memória.</p>
+        <p><b>2. Recalcular altura de <code>y</code> primeiro:</b> Como <code>y</code> desceu e virou filho de <code>x</code>, a altura de <code>x</code> depende da nova altura de <code>y</code>.</p>
+        <p><b>3. Complexidade O(1):</b> Apenas 4 atribuições de ponteiros, independente do tamanho da árvore!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 11: CÓDIGO JAVA - INSERÇÃO RECURSIVA -->
+  <section class="slide">
+    <div class="tag">08 • Código Java — Parte 2</div>
+    <h2>Inserção Recursiva com Balanceamento</h2>
+    <div class="split">
+      <pre class="code"><span class="tp">NoAVL</span> <span class="fn">inserir</span>(<span class="tp">NoAVL</span> no, <span class="kw">int</span> chave) {
+    <span class="cm">// 1. Inserção padrão de BST</span>
+    <span class="kw">if</span> (no == <span class="kw">null</span>) <span class="kw">return new</span> <span class="tp">NoAVL</span>(chave);
+    <span class="kw">if</span> (chave &lt; no.chave) no.esquerda = <span class="fn">inserir</span>(no.esquerda, chave);
+    <span class="kw">else if</span> (chave &gt; no.chave) no.direita = <span class="fn">inserir</span>(no.direita, chave);
+    <span class="kw">else return</span> no; <span class="cm">// Ignora chaves duplicadas</span>
+
+    <span class="cm">// 2. Atualiza altura do ancestral na volta da recursão</span>
+    no.altura = <span class="num">1</span> + Math.<span class="fn">max</span>(<span class="fn">altura</span>(no.esquerda), <span class="fn">altura</span>(no.direita));
+
+    <span class="cm">// 3. Verifica o Fator de Balanceamento</span>
+    <span class="kw">int</span> fb = <span class="fn">getFB</span>(no);
+
+    <span class="cm">// Caso LL (Esquerda-Esquerda)</span>
+    <span class="kw">if</span> (fb &gt; <span class="num">1</span> &amp;&amp; chave &lt; no.esquerda.chave)
+        <span class="kw">return</span> <span class="fn">rotacionarDireita</span>(no);
+
+    <span class="cm">// Caso RR (Direita-Direita)</span>
+    <span class="kw">if</span> (fb &lt; -<span class="num">1</span> &amp;&amp; chave &gt; no.direita.chave)
+        <span class="kw">return</span> <span class="fn">rotacionarEsquerda</span>(no);
+
+    <span class="cm">// Caso LR (Dupla Esquerda-Direita)</span>
+    <span class="kw">if</span> (fb &gt; <span class="num">1</span> &amp;&amp; chave &gt; no.esquerda.chave) {
+        no.esquerda = <span class="fn">rotacionarEsquerda</span>(no.esquerda);
+        <span class="kw">return</span> <span class="fn">rotacionarDireita</span>(no);
+    }
+
+    <span class="cm">// Caso RL (Dupla Direita-Esquerda)</span>
+    <span class="kw">if</span> (fb &lt; -<span class="num">1</span> &amp;&amp; chave &lt; no.direita.chave) {
+        no.direita = <span class="fn">rotacionarDireita</span>(no.direita);
+        <span class="kw">return</span> <span class="fn">rotacionarEsquerda</span>(no);
+    }
+    <span class="kw">return</span> no;
+}</pre>
+      <div class="card">
+        <h3>Fluxo de Execução</h3>
+        <p><b>Descida:</b> Encontra o local exato da folha em <code>O(log n)</code>.</p>
+        <p><b>Subida (Call Stack):</b> Cada chamada recursiva pendente verifica se o nó ficou desbalanceado.</p>
+        <p><b>Auto-cura:</b> Assim que encontra o primeiro ancestral com <code>|FB| == 2</code>, aplica a rotação e restaura a altura original daquela subárvore!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 12: DEMONSTRAÇÃO NO TERMINAL -->
+  <section class="slide">
+    <div class="tag">09 • Execução Real</div>
+    <h2>Compilação e Saída no Terminal</h2>
+    <div class="split">
+      <div class="terminal">
+        <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+        <div>$ javac ArvoreAVL.java</div>
+        <div>$ java ArvoreAVL</div>
+        <div style="color:#94a3b8; margin-top:8px">Inserindo sequência: 10, 20, 30, 40, 50, 25...</div>
+        <div style="color:#38bdf8; margin-top:8px">[Rotação RR] Desbalanceamento no nó 10 -> Nova raiz: 20</div>
+        <div style="color:#38bdf8">[Rotação RR] Desbalanceamento no nó 30 -> Nova raiz: 40</div>
+        <div style="color:#a78bfa">[Rotação RL] Joelho detectado no nó 20 -> Nova raiz: 30</div>
+        <div style="color:#10b981; margin-top:12px">--- RESULTADO FINAL ---</div>
+        <div>Raiz da Árvore: <b>30</b> (FB: 0)</div>
+        <div>Altura Total: <b>3</b> (BST comum teria altura 6)</div>
+        <div>Pré-Ordem (Estrutura): 30 20 10 25 40 50</div>
+        <div>Em-Ordem  (Ordenado) : 10 20 25 30 40 50</div>
+      </div>
+      <div class="card">
+        <h3>O que comprovamos?</h3>
+        <p>Mesmo recebendo dados ordenados, a altura máxima caiu pela <b>metade</b>.</p>
+        <p>Em uma escala de <b>1 milhão de registros</b>:</p>
+        <ul>
+          <li>BST degenerada: até <b>1.000.000</b> comparações.</li>
+          <li>Árvore AVL: no máximo <b>20</b> comparações!</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 13: COMPARATIVO E CONCLUSÃO -->
+  <section class="slide">
+    <div class="tag">10 • Síntese e Encerramento</div>
+    <h2>Comparativo de Complexidade e Conclusão</h2>
+    <div class="table-wrap" style="margin-bottom:20px">
+      <table>
+        <thead>
+          <tr>
+            <th>Estrutura</th>
+            <th>Busca (Pior Caso)</th>
+            <th>Inserção (Pior Caso)</th>
+            <th>Remoção (Pior Caso)</th>
+            <th>Característica Principal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>BST Comum</b></td>
+            <td class="hl-rose">O(n)</td>
+            <td class="hl-rose">O(n)</td>
+            <td class="hl-rose">O(n)</td>
+            <td>Não possui balanceamento; degenera com dados ordenados.</td>
+          </tr>
+          <tr>
+            <td><b class="hl-emerald">Árvore AVL</b></td>
+            <td class="hl-emerald">O(log n)</td>
+            <td class="hl-emerald">O(log n)</td>
+            <td class="hl-emerald">O(log n)</td>
+            <td>Balanceamento rígido (|FB| ≤ 1); excelente para leitura intensiva.</td>
+          </tr>
+          <tr>
+            <td><b class="hl-sky">Vermelho-Preto</b></td>
+            <td class="hl-sky">O(log n)</td>
+            <td class="hl-sky">O(log n)</td>
+            <td class="hl-sky">O(log n)</td>
+            <td>Balanceamento mais flexível; menos rotações em escritas frequentes.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">
+      <b>Repositório GitHub:</b> Código-fonte Java completo, comentado e <code>README.md</code> disponíveis no link da descrição do vídeo.<br/>
+      <small style="color:var(--muted)">Trabalho de Estruturas de Dados 2 • Unipê • Prof. Edkallen • Integrante: Ryan B. Lustosa</small>
+    </div>
+  </section>
+
+  <!-- BARRA DE CONTROLES -->
+  <div class="controls">
+    <button id="prevBtn" onclick="goSlide(current - 1)">← Anterior</button>
+    <span id="counter">1 / 13</span>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <button onclick="toggleFullScreen()">⛶ Tela Cheia (F)</button>
+    <button id="nextBtn" onclick="goSlide(current + 1)">Próximo →</button>
+  </div>
+
+<script>
+  /* ================= CONTROLE DE SLIDES ================= */
+  const slides = [...document.querySelectorAll('.slide')];
+  let current = 0;
+
+  function goSlide(idx) {
+    current = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === current);
+      if (i === current) s.scrollTop = 0;
+    });
+    document.getElementById('counter').textContent = `${current + 1} / ${slides.length}`;
+    document.getElementById('progressBar').style.width = `${((current + 1) / slides.length) * 100}%`;
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').disabled = current === slides.length - 1;
+  }
+
+  function toggleFullScreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+
+  function toggleRotAnim(btn, gridId) {
+    const grid = document.getElementById(gridId);
+    const isPaused = grid.classList.toggle('paused-rot');
+    btn.textContent = isPaused ? '▶ Animar Rotações' : '⏸ Pausar Animação';
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT') {
+      if (e.key === 'Enter') simInsert();
+      return;
+    }
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); goSlide(current + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); goSlide(current - 1); }
+    if (e.key.toLowerCase() === 'f') toggleFullScreen();
+  });
+
+  /* ================= SIMULADOR AVL INTERATIVO ================= */
+  class AVLNode {
+    constructor(val) {
+      this.val = val;
+      this.left = null;
+      this.right = null;
+      this.height = 1;
+    }
+  }
+
+  let simRoot = null;
+  let lastActionMsg = "Pronto para simular! Insira um número ou escolha um cenário.";
+
+  const h = (n) => n ? n.height : 0;
+  const fb = (n) => n ? h(n.left) - h(n.right) : 0;
+
+  function rotRight(y) {
+    const x = y.left;
+    const T2 = x.right;
+    x.right = y;
+    y.left = T2;
+    y.height = Math.max(h(y.left), h(y.right)) + 1;
+    x.height = Math.max(h(x.left), h(x.right)) + 1;
+    return x;
+  }
+
+  function rotLeft(x) {
+    const y = x.right;
+    const T2 = y.left;
+    y.left = x;
+    x.right = T2;
+    x.height = Math.max(h(x.left), h(x.right)) + 1;
+    y.height = Math.max(h(y.left), h(y.right)) + 1;
+    return y;
+  }
+
+  function insertAVL(node, val) {
+    if (!node) return new AVLNode(val);
+    if (val < node.val) node.left = insertAVL(node.left, val);
+    else if (val > node.val) node.right = insertAVL(node.right, val);
+    else {
+      lastActionMsg = `Valor ${val} já existe na árvore (duplicatas ignoradas).`;
+      return node;
+    }
+
+    node.height = 1 + Math.max(h(node.left), h(node.right));
+    const balance = fb(node);
+
+    if (balance > 1 && val < node.left.val) {
+      lastActionMsg = `⚡ Rotação Simples à Direita (LL) aplicada no nó ${node.val}!`;
+      return rotRight(node);
+    }
+    if (balance < -1 && val > node.right.val) {
+      lastActionMsg = `⚡ Rotação Simples à Esquerda (RR) aplicada no nó ${node.val}!`;
+      return rotLeft(node);
+    }
+    if (balance > 1 && val > node.left.val) {
+      lastActionMsg = `🔄 Rotação Dupla Esquerda-Direita (LR) aplicada no nó ${node.val}!`;
+      node.left = rotLeft(node.left);
+      return rotRight(node);
+    }
+    if (balance < -1 && val < node.right.val) {
+      lastActionMsg = `🔄 Rotação Dupla Direita-Esquerda (RL) aplicada no nó ${node.val}!`;
+      node.right = rotRight(node.right);
+      return rotLeft(node);
+    }
+    return node;
+  }
+
+  function renderAVL() {
+    const svg = document.getElementById('avlCanvas');
+    document.getElementById('simLog').textContent = lastActionMsg;
+    if (!simRoot) {
+      svg.innerHTML = `<text x="450" y="160" fill="#64748b" text-anchor="middle" font-size="18">Árvore vazia. Insira valores acima para visualizar.</text>`;
+      return;
+    }
+
+    let lines = '';
+    let nodes = '';
+
+    function draw(node, x, y, offset) {
+      if (!node) return;
+      if (node.left) {
+        const lx = x - offset, ly = y + 68;
+        lines += `<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="#38bdf8" stroke-width="2.5"/>`;
+        draw(node.left, lx, ly, offset * 0.54);
+      }
+      if (node.right) {
+        const rx = x + offset, ry = y + 68;
+        lines += `<line x1="${x}" y1="${y}" x2="${rx}" y2="${ry}" stroke="#38bdf8" stroke-width="2.5"/>`;
+        draw(node.right, rx, ry, offset * 0.54);
+      }
+      const balance = fb(node);
+      const fbStr = balance > 0 ? `+${balance}` : `${balance}`;
+      nodes += `
+        <g>
+          <circle cx="${x}" cy="${y}" r="21" fill="#0f172a" stroke="#10b981" stroke-width="3"/>
+          <text x="${x}" y="${y + 5}" fill="#ffffff" text-anchor="middle" font-weight="bold" font-size="15">${node.val}</text>
+          <rect x="${x + 15}" y="${y - 24}" width="42" height="18" rx="5" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
+          <text x="${x + 36}" y="${y - 11}" fill="#6ee7b7" text-anchor="middle" font-size="11" font-weight="bold">FB:${fbStr}</text>
+        </g>
+      `;
+    }
+
+    draw(simRoot, 450, 45, 200);
+    svg.innerHTML = lines + nodes;
+  }
+
+  function simInsert() {
+    const input = document.getElementById('avlInput');
+    const val = parseInt(input.value, 10);
+    if (isNaN(val)) return;
+    lastActionMsg = `Nó ${val} inserido com sucesso (árvore permaneceu equilibrada).`;
+    simRoot = insertAVL(simRoot, val);
+    input.value = '';
+    input.focus();
+    renderAVL();
+  }
+
+  function simInsertRandom() {
+    const val = Math.floor(Math.random() * 99) + 1;
+    lastActionMsg = `Nó aleatório ${val} inserido.`;
+    simRoot = insertAVL(simRoot, val);
+    renderAVL();
+  }
+
+  function simPresetLL() {
+    simRoot = null;
+    [30, 20, 10].forEach(v => { simRoot = insertAVL(simRoot, v); });
+    lastActionMsg = "Sequência 30 → 20 → 10 inserida: Rotação Simples à Direita (LL) manteve o 20 na raiz!";
+    renderAVL();
+  }
+
+  function simPresetLR() {
+    simRoot = null;
+    [30, 10, 20].forEach(v => { simRoot = insertAVL(simRoot, v); });
+    lastActionMsg = "Sequência 30 → 10 → 20 inserida: Rotação Dupla (LR) desfez o joelho e colocou o 20 na raiz!";
+    renderAVL();
+  }
+
+  function simReset() {
+    simRoot = null;
+    lastActionMsg = "Árvore limpa.";
+    renderAVL();
+  }
+
+  // Inicialização
+  goSlide(0);
+  renderAVL();
+</script>
+</body>
+</html>
